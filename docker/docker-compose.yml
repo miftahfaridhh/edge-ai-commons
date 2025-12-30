@@ -1,0 +1,122 @@
+# Docker Compose for Edge AI Commons Development
+#
+# Usage:
+#   docker-compose -f docker/docker-compose.yml up -d
+#
+# Services:
+#   - training: GPU-enabled training environment
+#   - postgres: PostgreSQL database
+#   - redis: Redis cache (optional)
+
+version: "3.8"
+
+services:
+  # Training environment with GPU support
+  training:
+    build:
+      context: ..
+      dockerfile: docker/base-training.Dockerfile
+    image: edge-ai-commons:training
+    container_name: edge-ai-training
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,video
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=edgeai
+      - POSTGRES_USER=edgeai
+      - POSTGRES_PASSWORD=edgeai_dev
+    volumes:
+      # Mount source code for development
+      - ../src:/workspace/src:rw
+      - ../tests:/workspace/tests:rw
+      # Persistent storage for models and data
+      - models_data:/workspace/models
+      - training_data:/workspace/data
+      - output_data:/workspace/outputs
+      # Cache directories
+      - ~/.cache/torch:/root/.cache/torch
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ports:
+      - "8888:8888"  # Jupyter
+      - "6006:6006"  # TensorBoard
+    networks:
+      - edge-ai-network
+    depends_on:
+      - postgres
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: /bin/bash
+    stdin_open: true
+    tty: true
+
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    container_name: edge-ai-postgres
+    environment:
+      - POSTGRES_DB=edgeai
+      - POSTGRES_USER=edgeai
+      - POSTGRES_PASSWORD=edgeai_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - edge-ai-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edgeai -d edgeai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis cache (optional - for session storage, caching)
+  redis:
+    image: redis:7-alpine
+    container_name: edge-ai-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - edge-ai-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgAdmin for database management (optional)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: edge-ai-pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@edgeai.local
+      - PGADMIN_DEFAULT_PASSWORD=admin
+      - PGADMIN_CONFIG_SERVER_MODE=False
+    ports:
+      - "5050:80"
+    networks:
+      - edge-ai-network
+    depends_on:
+      - postgres
+    profiles:
+      - tools
+
+networks:
+  edge-ai-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  models_data:
+  training_data:
+  output_data:
