@@ -12,8 +12,11 @@ ARG UBUNTU_VERSION=22.04
 
 FROM nvidia/cuda:${CUDA_VERSION}-cudnn-devel-ubuntu${UBUNTU_VERSION}
 
-LABEL maintainer="Edge AI Portfolio"
+LABEL maintainer="miftahfaridhh"
 LABEL description="Base training image for Edge AI projects"
+LABEL org.opencontainers.image.source="https://github.com/miftahfaridhh/edge-ai-commons"
+LABEL org.opencontainers.image.description="Edge AI Commons Base Training Image"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Prevent interactive prompts during build
 ENV DEBIAN_FRONTEND=noninteractive

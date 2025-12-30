@@ -14,8 +14,11 @@
 # L4T R32.7.1 = JetPack 4.6.x
 FROM nvcr.io/nvidia/l4t-tensorrt:r8.5.2-runtime
 
-LABEL maintainer="Edge AI Portfolio"
+LABEL maintainer="miftahfaridhh"
 LABEL description="Base inference image for Jetson Nano deployment"
+LABEL org.opencontainers.image.source="https://github.com/miftahfaridhh/edge-ai-commons"
+LABEL org.opencontainers.image.description="Edge AI Commons Base Inference Image for Jetson"
+LABEL org.opencontainers.image.licenses="MIT"
 
 # Environment variables
 ENV DEBIAN_FRONTEND=noninteractive
